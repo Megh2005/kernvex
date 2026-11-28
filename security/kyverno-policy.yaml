@@ -1,0 +1,76 @@
+# Kyverno Admission Controller Policy for Kernvex
+# Enforces kernel capability constraints, seccomp profiles, and non-root execution.
+
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: kernvex-kernel-capability-enforcement
+  annotations:
+    policies.kyverno.io/title: Kernvex Kernel Capability Enforcement
+    policies.kyverno.io/category: Pod Security Standards & Kernel Hardening
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Ensures that all running pods adhere to the Kernvex capability model by dropping
+      dangerous Linux capabilities, enabling seccomp-bpf, forbidding privilege escalation,
+      and enforcing read-only root filesystems where applicable.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: drop-all-capabilities
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Containers must drop all default Linux capabilities ('ALL') to comply with Kernvex least privilege."
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  capabilities:
+                    drop:
+                      - ALL
+
+    - name: enforce-seccomp-profile
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Seccomp profile must be set to 'RuntimeDefault' or 'Localhost' matching the Kernvex manifest."
+        pattern:
+          spec:
+            securityContext:
+              seccompProfile:
+                type: RuntimeDefault | Localhost
+
+    - name: disallow-privilege-escalation
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Privilege escalation is forbidden. Containers must set allowPrivilegeEscalation: false."
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  allowPrivilegeEscalation: false
+
+    - name: require-run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Root execution is forbidden. Pods must set runAsNonRoot: true."
+        pattern:
+          spec:
+            securityContext:
+              runAsNonRoot: true

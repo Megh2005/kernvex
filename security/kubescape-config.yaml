@@ -1,0 +1,36 @@
+# Kubescape Compliance & Posture Configuration for Kernvex
+# Aligned with NSA-CISA, CIS Kubernetes Benchmark, and MITRE ATT&CK frameworks.
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kernvex-kubescape-config
+  namespace: kubescape
+data:
+  config.json: |
+    {
+      "settings": {
+        "scanTolerance": 0,
+        "complianceThreshold": 90,
+        "frameworks": [
+          "NSA-CISA",
+          "MITRE",
+          "CIS"
+        ]
+      },
+      "customControls": [
+        {
+          "name": "enforce-ebpf-capability-manifest",
+          "id": "C-0099",
+          "severity": "High",
+          "description": "Ensure pods declare and adhere to an active Kernvex kernel capability manifest"
+        },
+        {
+          "name": "deny-unrestricted-syscalls",
+          "id": "C-0100",
+          "severity": "Critical",
+          "description": "Block pods without seccomp-bpf profile or unconstrained syscall filters"
+        }
+      ],
+      "exceptions": []
+    }

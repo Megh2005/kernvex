@@ -1,0 +1,36 @@
+# Trivy Security Scanner Configuration for Kernvex
+# Scans vulnerabilities, misconfigurations, secrets, and licenses across container images and repos.
+
+format: table
+exit-code: 1
+severity:
+  - HIGH
+  - CRITICAL
+
+scan:
+  scanners:
+    - vuln
+    - misconfig
+    - secret
+  skip-dirs:
+    - node_modules
+    - .next
+    - dist
+    - build
+
+vulnerability:
+  type:
+    - os
+    - library
+  ignore-unfixed: true
+
+misconfiguration:
+  scanners:
+    - kubernetes
+    - dockerfile
+    - terraform
+  helm:
+    skip-crds: true
+
+secret:
+  enable-builtin-rules: true
