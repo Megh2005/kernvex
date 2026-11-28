@@ -179,9 +179,24 @@ GEMINI_API_KEY="your-gemini-api-key"
 
 # Application public URL
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
+
+# NextAuth Configuration
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="generate-a-secure-32-byte-secret-via-openssl-rand-hex-32"
+
+# GitHub OAuth Application Credentials
+GITHUB_ID="your-github-oauth-client-id"
+GITHUB_SECRET="your-github-oauth-client-secret"
 ```
 
-> **Note:** Kernvex is designed with an automatic in-memory fallback. If you run `pnpm dev` before setting up your MongoDB Atlas cluster or Gemini API key, Kernvex seamlessly activates its local capability synthesis engine and in-memory store so you can explore the entire workflow immediately!
+### GitHub OAuth Setup & Private Repository Access
+1. Go to [GitHub Developer Settings > OAuth Apps](https://github.com/settings/developers).
+2. Click **New OAuth App**:
+   - **Application name**: `Kernvex eBPF`
+   - **Homepage URL**: `http://localhost:3000`
+   - **Authorization callback URL**: `http://localhost:3000/api/auth/callback/github`
+3. Generate a Client Secret and copy `Client ID` (`GITHUB_ID`) and `Client Secret` (`GITHUB_SECRET`) into `.env.local`.
+4. The OAuth flow automatically requests the `repo` scope to enable Kernvex to inspect private repository manifests and audit security violations. Sessions are persisted in the MongoDB Atlas `sessions` collection.
 
 ### 3. Run Development Server
 ```bash
