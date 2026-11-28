@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getCurrentUser } from "@/lib/auth-helpers";
 import { getLatestManifest, getManifestById, saveViolation } from "@/lib/db";
 import { enforcer } from "@/lib/enforcer";
 import { metricsStore } from "@/lib/metrics";
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
 
     if (!decision.allowed) {
       // Denial: Record structured violation in MongoDB and return EPERM semantics
+      const user = await getCurrentUser();
       const violation = await saveViolation({
         event: {
           type: type as RuntimeEventType,
@@ -42,6 +44,8 @@ export async function POST(request: Request) {
         matchedRule: decision.matchedRule,
         blockedAt: new Date().toISOString(),
         promoted: false,
+        userId: user?.id,
+        userEmail: user?.email || undefined,
       });
 
       return NextResponse.json(

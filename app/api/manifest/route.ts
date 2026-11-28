@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getCurrentUser } from "@/lib/auth-helpers";
 import {
   getAllManifests,
   getLatestManifest,
@@ -48,6 +49,9 @@ export async function POST(request: Request) {
       previousManifest: latest,
     });
 
+    // Get current authenticated user
+    const user = await getCurrentUser();
+
     // Persist to MongoDB
     const saved = await saveManifest({
       ...compiled,
@@ -56,6 +60,8 @@ export async function POST(request: Request) {
       commitSha,
       version: nextVersion,
       createdAt: new Date().toISOString(),
+      userId: user?.id,
+      userEmail: user?.email || undefined,
     });
 
     return NextResponse.json(saved, { status: 201 });

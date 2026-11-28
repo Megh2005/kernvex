@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getCurrentUser } from "@/lib/auth-helpers";
 import {
   getLatestManifest,
   getViolations,
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
       },
     });
 
+    const user = await getCurrentUser();
+
     // Save the promoted manifest as next version
     const newManifest = await saveManifest({
       ...compiledDelta,
@@ -49,6 +52,8 @@ export async function POST(request: Request) {
       commitSha: deltaCommitSha,
       version: nextVersion,
       createdAt: new Date().toISOString(),
+      userId: user?.id,
+      userEmail: user?.email || undefined,
     });
 
     // Mark the violation as promoted
