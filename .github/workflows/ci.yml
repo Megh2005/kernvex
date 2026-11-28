@@ -1,0 +1,53 @@
+name: Kernvex CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Lint, Test, & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install
+
+      - name: Run Biome Lint
+        run: pnpm lint
+
+      - name: Run Vitest Unit Tests
+        run: pnpm test
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Build
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+          MONGODB_URI: "mongodb://localhost:27017/kernvex"
+          GEMINI_API_KEY: "ci-mock-key"
+
+      - name: Run Smoke Tests
+        run: pnpm test:smoke
+        env:
+          NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+          MONGODB_URI: "mongodb://localhost:27017/kernvex"
+          GEMINI_API_KEY: "ci-mock-key"
