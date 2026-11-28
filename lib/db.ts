@@ -1,4 +1,4 @@
-import { type Db, MongoClient } from "mongodb";
+import { type Collection, type Db, MongoClient } from "mongodb";
 import { metricsStore } from "./metrics";
 import type {
   DashboardCounters,
@@ -6,11 +6,11 @@ import type {
   ViolationRecord,
 } from "./types";
 
-const DEMO_MANIFEST: StoredManifestDocument = {
-  _id: "demo-manifest-v1",
+const INITIAL_DEMO_MANIFEST: StoredManifestDocument = {
+  _id: "manifest_init_v1",
   prompt:
     "Standard web service: read /app/data, allow outgoing HTTPS requests, bind socket, disallow subprocess spawning",
-  repository: "kernvex/demo-service",
+  repository: "kernvex/runtime-service",
   commitSha: "c0ffee7",
   version: 1,
   createdAt: new Date().toISOString(),
@@ -36,306 +36,210 @@ const DEMO_MANIFEST: StoredManifestDocument = {
   allowProcessSpawn: false,
 };
 
-// Global in-memory fallback store for offline / unconfigured Atlas connections
-interface InMemoryStore {
-  manifests: StoredManifestDocument[];
-  violations: ViolationRecord[];
-}
-
-const globalStore = globalThis as unknown as {
+const globalForMongo = globalThis as unknown as {
   _mongoClientPromise?: Promise<MongoClient>;
-  _kernvexInMemoryStore?: InMemoryStore;
 };
 
-if (!globalStore._kernvexInMemoryStore) {
-  globalStore._kernvexInMemoryStore = {
-    manifests: [{ ...DEMO_MANIFEST }],
-    violations: [],
-  };
-}
-
-const inMemory = globalStore._kernvexInMemoryStore;
-
-function isLiveMongoConfigured(): boolean {
+function getClientPromise(): Promise<MongoClient> {
   const uri = process.env.MONGODB_URI;
-  return Boolean(
-    uri &&
-      !uri.includes("<username>") &&
-      !uri.includes("<password>") &&
-      (uri.startsWith("mongodb://") || uri.startsWith("mongodb+srv://")),
-  );
-}
-
-let clientPromise: Promise<MongoClient> | null = null;
-
-if (isLiveMongoConfigured()) {
-  const uri = process.env.MONGODB_URI as string;
-  if (process.env.NODE_ENV === "development") {
-    if (!globalStore._mongoClientPromise) {
-      const client = new MongoClient(uri, {
-        serverSelectionTimeoutMS: 4000,
-      });
-      globalStore._mongoClientPromise = client.connect();
-    }
-    clientPromise = globalStore._mongoClientPromise;
-  } else {
-    const client = new MongoClient(uri, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    clientPromise = client.connect();
-  }
-}
-
-async function getDb(): Promise<Db | null> {
-  if (!clientPromise) return null;
-  try {
-    const client = await clientPromise;
-    return client.db("kernvex");
-  } catch (err) {
-    console.warn(
-      "[Kernvex DB] MongoDB Atlas connection unsuccessful, using resilient fallback store:",
-      err instanceof Error ? err.message : String(err),
+  if (!uri) {
+    throw new Error(
+      "MONGODB_URI is not set in environment variables. Please provide a valid MongoDB connection string.",
     );
-    return null;
   }
+
+  if (process.env.NODE_ENV === "development") {
+    if (!globalForMongo._mongoClientPromise) {
+      const client = new MongoClient(uri, {
+        serverSelectionTimeoutMS: 8000,
+      });
+      globalForMongo._mongoClientPromise = client.connect();
+    }
+    return globalForMongo._mongoClientPromise;
+  }
+
+  const client = new MongoClient(uri, {
+    serverSelectionTimeoutMS: 10000,
+  });
+  return client.connect();
 }
 
 /**
- * Seed one demo manifest so the dashboard is never empty on first load.
+ * Access the kernvex MongoDB database.
+ */
+export async function getDatabase(): Promise<Db> {
+  const client = await getClientPromise();
+  return client.db("kernvex");
+}
+
+/**
+ * Helper to get manifests collection.
+ */
+export async function getManifestsCollection(): Promise<
+  Collection<StoredManifestDocument>
+> {
+  const db = await getDatabase();
+  return db.collection<StoredManifestDocument>("manifests");
+}
+
+/**
+ * Helper to get violations collection.
+ */
+export async function getViolationsCollection(): Promise<
+  Collection<ViolationRecord>
+> {
+  const db = await getDatabase();
+  return db.collection<ViolationRecord>("violations");
+}
+
+/**
+ * Seed initial capability manifest in MongoDB Atlas if the collection is empty.
  */
 export async function seedDemoManifestIfEmpty(): Promise<StoredManifestDocument> {
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<StoredManifestDocument>("manifests");
-      const count = await col.countDocuments();
-      if (count === 0) {
-        await col.insertOne({ ...DEMO_MANIFEST });
-        return DEMO_MANIFEST;
-      }
-      const latest = await col
-        .find()
-        .sort({ version: -1, createdAt: -1 })
-        .limit(1)
-        .toArray();
-      if (latest[0]) return latest[0];
-    } catch (e) {
-      console.warn("[Kernvex DB] Fallback to in-memory during seed:", e);
-    }
+  const col = await getManifestsCollection();
+  const count = await col.countDocuments();
+  if (count === 0) {
+    await col.insertOne({ ...INITIAL_DEMO_MANIFEST });
+    return INITIAL_DEMO_MANIFEST;
   }
-
-  if (inMemory.manifests.length === 0) {
-    inMemory.manifests.push({ ...DEMO_MANIFEST });
-  }
-  return inMemory.manifests[inMemory.manifests.length - 1];
+  const latest = await col
+    .find()
+    .sort({ version: -1, createdAt: -1 })
+    .limit(1)
+    .toArray();
+  return latest[0] || INITIAL_DEMO_MANIFEST;
 }
 
 /**
- * Retrieve a specific capability manifest by ID.
+ * Retrieve the latest active capability manifest from MongoDB Atlas.
+ */
+export async function getLatestManifest(): Promise<StoredManifestDocument> {
+  const col = await getManifestsCollection();
+  const latest = await col
+    .find()
+    .sort({ version: -1, createdAt: -1 })
+    .limit(1)
+    .toArray();
+
+  if (latest[0]) {
+    return latest[0];
+  }
+
+  // Seed on empty
+  return await seedDemoManifestIfEmpty();
+}
+
+/**
+ * Retrieve a specific capability manifest by ID from MongoDB Atlas.
  */
 export async function getManifestById(
   id: string,
 ): Promise<StoredManifestDocument | null> {
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<StoredManifestDocument>("manifests");
-      const found = await col.findOne({ _id: id });
-      if (found) return found;
-    } catch (_e) {
-      // Fallback
-    }
-  }
-  return inMemory.manifests.find((m) => m._id === id) || null;
+  const col = await getManifestsCollection();
+  const found = await col.findOne({ _id: id });
+  return found || null;
 }
 
 /**
- * Retrieve the latest active capability manifest.
- */
-export async function getLatestManifest(): Promise<StoredManifestDocument> {
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<StoredManifestDocument>("manifests");
-      const latest = await col
-        .find()
-        .sort({ version: -1, createdAt: -1 })
-        .limit(1)
-        .toArray();
-      if (latest[0]) {
-        return latest[0];
-      }
-      // If collection empty, seed and return
-      return await seedDemoManifestIfEmpty();
-    } catch (e) {
-      console.warn("[Kernvex DB] Fallback to in-memory getLatestManifest:", e);
-    }
-  }
-
-  if (inMemory.manifests.length === 0) {
-    inMemory.manifests.push({ ...DEMO_MANIFEST });
-  }
-  return inMemory.manifests[inMemory.manifests.length - 1];
-}
-
-/**
- * Retrieve all capability manifests in reverse chronological order.
+ * Retrieve all capability manifests from MongoDB Atlas in reverse chronological order.
  */
 export async function getAllManifests(): Promise<StoredManifestDocument[]> {
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<StoredManifestDocument>("manifests");
-      const all = await col
-        .find()
-        .sort({ version: -1, createdAt: -1 })
-        .toArray();
-      if (all.length > 0) return all;
-    } catch (e) {
-      console.warn("[Kernvex DB] Fallback to in-memory getAllManifests:", e);
-    }
-  }
-  return [...inMemory.manifests].reverse();
+  const col = await getManifestsCollection();
+  const all = await col.find().sort({ version: -1, createdAt: -1 }).toArray();
+  return all;
 }
 
 /**
- * Save a newly generated capability manifest.
+ * Save a newly compiled capability manifest to MongoDB Atlas.
  */
 export async function saveManifest(
   manifest: Omit<StoredManifestDocument, "_id">,
 ): Promise<StoredManifestDocument> {
-  const _id = `man_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const _id = `man_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const document: StoredManifestDocument = {
     ...manifest,
     _id,
   };
 
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<StoredManifestDocument>("manifests");
-      await col.insertOne(document);
-    } catch (e) {
-      console.warn(
-        "[Kernvex DB] Mongo write failed, saving to memory fallback:",
-        e,
-      );
-    }
-  }
+  const col = await getManifestsCollection();
+  await col.insertOne(document);
 
-  inMemory.manifests.push(document);
   metricsStore.incrementManifestsCreated();
   return document;
 }
 
 /**
- * Save a blocked violation record.
+ * Save a runtime policy violation to MongoDB Atlas.
  */
 export async function saveViolation(
   violation: Omit<ViolationRecord, "_id">,
 ): Promise<ViolationRecord> {
-  const _id = `viol_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const _id = `viol_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const document: ViolationRecord = {
     ...violation,
     _id,
   };
 
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<ViolationRecord>("violations");
-      await col.insertOne(document);
-    } catch (e) {
-      console.warn(
-        "[Kernvex DB] Mongo write violation failed, saving to memory fallback:",
-        e,
-      );
-    }
-  }
+  const col = await getViolationsCollection();
+  await col.insertOne(document);
 
-  inMemory.violations.push(document);
   metricsStore.incrementViolationsBlocked();
   return document;
 }
 
 /**
- * Retrieve all violations in reverse chronological order.
+ * Retrieve all violations from MongoDB Atlas in reverse chronological order.
  */
 export async function getViolations(): Promise<ViolationRecord[]> {
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<ViolationRecord>("violations");
-      const list = await col.find().sort({ blockedAt: -1 }).toArray();
-      return list;
-    } catch (e) {
-      console.warn("[Kernvex DB] Fallback to in-memory getViolations:", e);
-    }
-  }
-  return [...inMemory.violations].reverse();
+  const col = await getViolationsCollection();
+  const list = await col.find().sort({ blockedAt: -1 }).toArray();
+  return list;
 }
 
 /**
- * Mark a violation as promoted to an updated capability manifest.
+ * Mark a violation as promoted to a newly compiled delta manifest.
  */
 export async function promoteViolation(
   violationId: string,
   newManifestId: string,
 ): Promise<boolean> {
-  const db = await getDb();
-  if (db) {
-    try {
-      const col = db.collection<ViolationRecord>("violations");
-      await col.updateOne(
-        { _id: violationId },
-        {
-          $set: {
-            promoted: true,
-            promotedManifestId: newManifestId,
-          },
-        },
-      );
-    } catch (e) {
-      console.warn("[Kernvex DB] Mongo update violation promotion failed:", e);
-    }
-  }
+  const col = await getViolationsCollection();
+  const result = await col.updateOne(
+    { _id: violationId },
+    {
+      $set: {
+        promoted: true,
+        promotedManifestId: newManifestId,
+      },
+    },
+  );
 
-  const v = inMemory.violations.find((item) => item._id === violationId);
-  if (v) {
-    v.promoted = true;
-    v.promotedManifestId = newManifestId;
-  }
   metricsStore.incrementViolationsPromoted();
-  return true;
+  return result.matchedCount > 0;
 }
 
 /**
- * Fetch live dashboard counters.
+ * Fetch live dashboard counters directly from MongoDB Atlas.
  */
 export async function getCounters(): Promise<DashboardCounters> {
-  const db = await getDb();
-  let manifestsCount = inMemory.manifests.length;
-  let violationsCount = inMemory.violations.length;
-  let promotedCount = inMemory.violations.filter((v) => v.promoted).length;
+  const [manifestsCol, violationsCol] = await Promise.all([
+    getManifestsCollection(),
+    getViolationsCollection(),
+  ]);
 
-  if (db) {
-    try {
-      manifestsCount = await db.collection("manifests").countDocuments();
-      violationsCount = await db.collection("violations").countDocuments();
-      promotedCount = await db
-        .collection("violations")
-        .countDocuments({ promoted: true });
-    } catch (_e) {
-      // Use fallback
-    }
-  }
+  const [manifestsCreated, violationsBlocked, violationsPromoted] =
+    await Promise.all([
+      manifestsCol.countDocuments(),
+      violationsCol.countDocuments(),
+      violationsCol.countDocuments({ promoted: true }),
+    ]);
 
   const snapshot = metricsStore.getSnapshot();
 
   return {
-    manifestsCreated: Math.max(manifestsCount, snapshot.manifestsCreated),
+    manifestsCreated: Math.max(manifestsCreated, 1),
     eventsEvaluated: snapshot.eventsEvaluated,
-    violationsBlocked: Math.max(violationsCount, snapshot.violationsBlocked),
-    violationsPromoted: Math.max(promotedCount, snapshot.violationsPromoted),
+    violationsBlocked,
+    violationsPromoted,
   };
 }
