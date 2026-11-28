@@ -1,6 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import {
+  FiActivity,
+  FiAlertTriangle,
+  FiArrowRight,
+  FiCheckCircle,
+  FiCpu,
+  FiFolder,
+  FiGlobe,
+  FiLayers,
+  FiPlay,
+  FiRefreshCw,
+  FiShield,
+  FiTerminal,
+} from "react-icons/fi";
 import type {
   DashboardCounters,
   RuntimeEventType,
@@ -18,11 +32,11 @@ export default function Dashboard() {
     violationsPromoted: 0,
   });
 
-  // Intent form state
+  // Step 1: Intent form state
   const [promptInput, setPromptInput] = useState("");
   const [isCompiling, startCompileTransition] = useTransition();
 
-  // Simulation form state
+  // Step 3: Simulation form state
   const [simType, setSimType] = useState<RuntimeEventType>("file");
   const [simTarget, setSimTarget] = useState("/etc/shadow");
   const [isSimulating, setIsSimulating] = useState(false);
@@ -33,7 +47,7 @@ export default function Dashboard() {
     matchedRule?: string;
   } | null>(null);
 
-  // Promotion state
+  // Step 4: Promotion state
   const [promotingId, setPromotingId] = useState<string | null>(null);
   const [rePromptText, setRePromptText] = useState("");
   const [isPromoting, setIsPromoting] = useState(false);
@@ -47,7 +61,7 @@ export default function Dashboard() {
     type: "idle",
     title: "READY",
     message:
-      "Kernvex policy engine active. Compile intent or evaluate runtime events.",
+      "Kernvex policy engine active. Follow the 4-step workflow below to compile, inspect, simulate, and remediate.",
   });
 
   // Fetch live state from backend
@@ -241,99 +255,176 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between selection:bg-zinc-800">
-      <div className="max-w-5xl mx-auto w-full px-6 py-12 space-y-10">
-        {/* Header */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800/80 pb-6">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold font-mono tracking-tight text-white">
-                Kernvex
-              </h1>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
-                eBPF Policy Engine
-              </span>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Top Navigation */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <FiShield className="w-5 h-5" />
             </div>
-            <p className="text-xs text-zinc-400">
-              Intent-to-Kernel Capability Manifest & eBPF Policy Enforcement
-              Loop
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-lg text-slate-900 tracking-tight">
+                  Kernvex
+                </span>
+                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  eBPF Policy Engine
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              Atlas Connected
+          <div className="flex items-center gap-5 text-sm font-medium text-slate-600">
+            <span className="flex items-center gap-2 text-xs font-mono bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              MongoDB Atlas Active
             </span>
             <a
               href="/api/metrics"
               target="_blank"
               rel="noreferrer"
-              className="text-zinc-400 hover:text-white underline underline-offset-4"
+              className="text-xs font-mono text-slate-500 hover:text-slate-900 underline underline-offset-4 flex items-center gap-1.5"
             >
-              /api/metrics
+              <FiActivity className="w-3.5 h-3.5" />
+              Prometheus Metrics
             </a>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Small Counters Strip */}
+      {/* Main Container */}
+      <main className="max-w-6xl mx-auto px-6 py-10 space-y-10">
+        {/* Hero Section & Explanation */}
+        <div className="bg-gradient-to-r from-indigo-50 via-white to-slate-50 rounded-2xl border border-indigo-100 p-8 shadow-sm">
+          <div className="max-w-3xl space-y-3">
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
+              Intent-to-Kernel Capability Manifest & eBPF Policy Loop
+            </h1>
+            <p className="text-slate-600 text-base leading-relaxed">
+              Kernvex compiles high-level developer intentions into strictly
+              typed Linux capability manifests via Google Gemini Flash,
+              evaluates runtime events against in-kernel security rules with
+              POSIX{" "}
+              <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-rose-600 text-sm">
+                EPERM
+              </code>{" "}
+              semantics, and enables 1-click policy promotions.
+            </p>
+          </div>
+
+          {/* Workflow Guide Bar */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8 pt-6 border-t border-indigo-100/80">
+            <div className="flex items-center gap-2.5 text-xs font-medium text-slate-700">
+              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                1
+              </span>
+              <span>Declare Intent</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-xs font-medium text-slate-700">
+              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                2
+              </span>
+              <span>Inspect Manifest</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-xs font-medium text-slate-700">
+              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                3
+              </span>
+              <span>Simulate Runtime</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-xs font-medium text-slate-700">
+              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                4
+              </span>
+              <span>Audit & Remediate</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Counters Strip */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800/80 flex flex-col">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-              Manifests Created
-            </span>
-            <span className="text-2xl font-mono font-bold text-white mt-1">
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase tracking-wider">
+                Manifests Created
+              </span>
+              <FiLayers className="w-4 h-4 text-indigo-500" />
+            </div>
+            <span className="text-3xl font-mono font-bold text-slate-900 mt-2">
               {counters.manifestsCreated}
             </span>
           </div>
 
-          <div className="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800/80 flex flex-col">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-              Events Evaluated
-            </span>
-            <span className="text-2xl font-mono font-bold text-white mt-1">
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase tracking-wider">
+                Events Evaluated
+              </span>
+              <FiActivity className="w-4 h-4 text-blue-500" />
+            </div>
+            <span className="text-3xl font-mono font-bold text-slate-900 mt-2">
               {counters.eventsEvaluated}
             </span>
           </div>
 
-          <div className="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800/80 flex flex-col">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-              Violations Blocked
-            </span>
-            <span className="text-2xl font-mono font-bold text-rose-400 mt-1">
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase tracking-wider">
+                Violations Blocked
+              </span>
+              <FiAlertTriangle className="w-4 h-4 text-rose-500" />
+            </div>
+            <span className="text-3xl font-mono font-bold text-rose-600 mt-2">
               {counters.violationsBlocked}
             </span>
           </div>
 
-          <div className="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800/80 flex flex-col">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-              Violations Promoted
-            </span>
-            <span className="text-2xl font-mono font-bold text-emerald-400 mt-1">
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase tracking-wider">
+                Violations Promoted
+              </span>
+              <FiCheckCircle className="w-4 h-4 text-emerald-500" />
+            </div>
+            <span className="text-3xl font-mono font-bold text-emerald-600 mt-2">
               {counters.violationsPromoted}
             </span>
           </div>
         </section>
 
-        {/* Calm Visual State Banner */}
+        {/* Live Status Banner */}
         <section
-          className={`p-4 rounded-lg border text-xs font-mono transition-colors flex items-start justify-between gap-4 ${
+          className={`p-4 rounded-xl border text-sm transition-all flex items-start justify-between gap-4 ${
             banner.type === "blocked"
-              ? "bg-rose-950/30 border-rose-900/80 text-rose-300"
+              ? "bg-rose-50 border-rose-200 text-rose-900"
               : banner.type === "promoted"
-                ? "bg-emerald-950/30 border-emerald-900/80 text-emerald-300"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
                 : banner.type === "success"
-                  ? "bg-zinc-900 border-emerald-800 text-emerald-300"
+                  ? "bg-indigo-50 border-indigo-200 text-indigo-900"
                   : banner.type === "loading"
-                    ? "bg-zinc-900 border-zinc-700 text-zinc-300"
-                    : "bg-zinc-900/40 border-zinc-800 text-zinc-400"
+                    ? "bg-amber-50 border-amber-200 text-amber-900"
+                    : "bg-white border-slate-200 text-slate-700"
           }`}
         >
-          <div className="space-y-1">
-            <span className="font-bold uppercase tracking-wider">
-              [{banner.title}]
-            </span>
-            <p className="font-sans text-xs text-zinc-300">{banner.message}</p>
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5">
+              {banner.type === "blocked" ? (
+                <FiAlertTriangle className="w-5 h-5 text-rose-600" />
+              ) : banner.type === "promoted" || banner.type === "success" ? (
+                <FiCheckCircle className="w-5 h-5 text-emerald-600" />
+              ) : banner.type === "loading" ? (
+                <FiRefreshCw className="w-5 h-5 text-amber-600 animate-spin" />
+              ) : (
+                <FiShield className="w-5 h-5 text-indigo-600" />
+              )}
+            </div>
+            <div>
+              <span className="font-bold font-mono text-xs uppercase tracking-wider">
+                [{banner.title}]
+              </span>
+              <p className="mt-0.5 text-sm">{banner.message}</p>
+            </div>
           </div>
           <button
             type="button"
@@ -342,95 +433,126 @@ export default function Dashboard() {
                 type: "idle",
                 title: "READY",
                 message:
-                  "Kernvex policy engine active. Compile intent or evaluate runtime events.",
+                  "Kernvex policy engine active. Follow the 4-step workflow below to compile, inspect, simulate, and remediate.",
               })
             }
-            className="text-zinc-500 hover:text-zinc-300 text-[11px]"
+            className="text-xs text-slate-400 hover:text-slate-700 font-medium px-2 py-1 rounded"
           >
-            Clear
+            Dismiss
           </button>
         </section>
 
-        {/* Prompt Input Form */}
-        <section className="p-6 rounded-lg bg-zinc-900/50 border border-zinc-800/80 space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-white">
-              Intent Formulation
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Describe application runtime privileges in natural language.
-              Kernvex compiles this to a verified kernel capability manifest.
-            </p>
+        {/* Step 1: Prompt Input Form */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
+          <div className="flex items-center gap-3">
+            <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+              1
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Declare Developer Runtime Intent
+              </h2>
+              <p className="text-sm text-slate-500">
+                Describe application runtime privileges in natural language.
+                Kernvex compiles this into a verified Linux capability manifest.
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleCompileIntent} className="space-y-3">
+          <form onSubmit={handleCompileIntent} className="space-y-4">
             <textarea
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder="e.g. Microservice that reads /app/data, makes HTTPS calls to api.github.com:443, connects to MongoDB, and strictly forbids subprocess execution."
               rows={3}
-              className="w-full rounded-md bg-zinc-950 border border-zinc-800 p-3 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 font-sans resize-none"
+              className="w-full rounded-xl bg-slate-50 border border-slate-300 p-4 text-base text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all font-sans resize-none"
             />
 
-            <div className="flex justify-end">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-slate-500 font-medium">
+                Compiles using Gemini Flash with strict Zod-validated response
+                schema.
+              </span>
               <button
                 type="submit"
                 disabled={isCompiling || !promptInput.trim()}
-                className="px-4 py-2 rounded text-xs font-medium bg-zinc-100 text-zinc-950 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-600 transition-colors font-mono"
+                className="px-6 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white disabled:bg-slate-200 disabled:text-slate-400 transition-colors shadow-sm flex items-center justify-center gap-2 shrink-0"
               >
-                {isCompiling
-                  ? "Compiling via Gemini..."
-                  : "Compile Capability Manifest"}
+                {isCompiling ? (
+                  <>
+                    <FiRefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Compiling via Gemini...</span>
+                  </>
+                ) : (
+                  <>
+                    <FiPlay className="w-4 h-4" />
+                    <span>Compile Capability Manifest</span>
+                  </>
+                )}
               </button>
             </div>
           </form>
         </section>
 
-        {/* Live Capability Manifest Viewer */}
-        <section className="p-6 rounded-lg bg-zinc-900/50 border border-zinc-800/80 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800/60 pb-4">
+        {/* Step 2: Live Capability Manifest Viewer */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-5">
             <div className="flex items-center gap-3">
-              <h2 className="text-sm font-semibold text-white">
-                Active Capability Manifest
-              </h2>
-              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">
+              <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+                2
+              </span>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Inspect Active Capability Manifest
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Current kernel policy enforced across syscalls, filesystem,
+                  network egress, and process spawning.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 self-start sm:self-center">
+              <span className="text-sm font-mono font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 v{manifest?.version ?? 1}
               </span>
-            </div>
-            <div className="text-xs font-mono text-zinc-400">
-              Commit:{" "}
-              <code className="text-zinc-200">
-                {manifest?.commitSha ?? "c0ffee7"}
-              </code>
+              <span className="text-xs font-mono text-slate-500 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+                Commit: {manifest?.commitSha ?? "c0ffee7"}
+              </span>
             </div>
           </div>
 
           {manifest?.prompt && (
-            <div className="p-3 rounded bg-zinc-950/80 border border-zinc-800 text-xs">
-              <span className="text-zinc-500 font-mono block mb-1">
-                Originating Intent:
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-sm">
+              <span className="text-xs font-mono text-slate-500 block mb-1 uppercase font-semibold">
+                Originating Natural Language Intent:
               </span>
-              <p className="text-zinc-300">{manifest.prompt}</p>
+              <p className="text-slate-800 font-medium italic">
+                &quot;{manifest.prompt}&quot;
+              </p>
             </div>
           )}
 
           {manifest ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Allowed Syscalls */}
-              <div className="space-y-2">
+              <div className="bg-slate-50 rounded-xl p-5 border border-slate-200/80 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase text-zinc-400">
-                    Allowed Syscalls
-                  </span>
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    {manifest.allowedSyscalls.length} syscalls
+                  <div className="flex items-center gap-2">
+                    <FiTerminal className="w-4 h-4 text-indigo-600" />
+                    <span className="text-sm font-bold text-slate-900">
+                      Allowed Syscalls
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
+                    {manifest.allowedSyscalls.length} permitted
                   </span>
                 </div>
-                <div className="p-3 rounded bg-zinc-950 border border-zinc-800 min-h-[90px] flex flex-wrap gap-1.5 content-start">
+                <div className="bg-white rounded-lg p-3 border border-slate-200 min-h-[110px] max-h-[180px] overflow-y-auto flex flex-wrap gap-1.5 content-start">
                   {manifest.allowedSyscalls.map((sc) => (
                     <span
                       key={sc}
-                      className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300"
+                      className="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 font-medium"
                     >
                       {sc}
                     </span>
@@ -439,20 +561,23 @@ export default function Dashboard() {
               </div>
 
               {/* Filesystem Prefixes */}
-              <div className="space-y-2">
+              <div className="bg-slate-50 rounded-xl p-5 border border-slate-200/80 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase text-zinc-400">
-                    Filesystem Prefixes
-                  </span>
-                  <span className="text-[11px] font-mono text-zinc-400">
+                  <div className="flex items-center gap-2">
+                    <FiFolder className="w-4 h-4 text-emerald-600" />
+                    <span className="text-sm font-bold text-slate-900">
+                      Filesystem Prefixes
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
                     {manifest.filesystemPrefixes.length} paths
                   </span>
                 </div>
-                <div className="p-3 rounded bg-zinc-950 border border-zinc-800 min-h-[90px] flex flex-col gap-1.5">
+                <div className="bg-white rounded-lg p-3 border border-slate-200 min-h-[110px] max-h-[180px] overflow-y-auto flex flex-col gap-1.5">
                   {manifest.filesystemPrefixes.map((p) => (
                     <span
                       key={p}
-                      className="text-xs font-mono text-emerald-400 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 truncate"
+                      className="text-xs font-mono px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold truncate"
                     >
                       {p}
                     </span>
@@ -461,86 +586,104 @@ export default function Dashboard() {
               </div>
 
               {/* Network Destinations */}
-              <div className="space-y-2">
+              <div className="bg-slate-50 rounded-xl p-5 border border-slate-200/80 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase text-zinc-400">
-                    Network Destinations
-                  </span>
-                  <span className="text-[11px] font-mono text-zinc-400">
+                  <div className="flex items-center gap-2">
+                    <FiGlobe className="w-4 h-4 text-blue-600" />
+                    <span className="text-sm font-bold text-slate-900">
+                      Network Destinations
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
                     {manifest.networkDestinations.length} endpoints
                   </span>
                 </div>
-                <div className="p-3 rounded bg-zinc-950 border border-zinc-800 min-h-[80px] flex flex-col gap-1.5">
+                <div className="bg-white rounded-lg p-3 border border-slate-200 min-h-[100px] max-h-[160px] overflow-y-auto flex flex-col gap-1.5">
                   {manifest.networkDestinations.length > 0 ? (
                     manifest.networkDestinations.map((dest) => (
                       <span
                         key={dest}
-                        className="text-xs font-mono text-cyan-400 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 truncate"
+                        className="text-xs font-mono px-2.5 py-1 rounded-md bg-blue-50 text-blue-800 border border-blue-200 font-semibold truncate"
                       >
                         {dest}
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs font-mono text-zinc-400 italic">
-                      No network egress permitted (isolated)
+                    <span className="text-xs font-mono text-slate-400 italic p-2">
+                      No network egress permitted (isolated sandbox)
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Process Spawn */}
-              <div className="space-y-2">
-                <span className="text-xs font-mono uppercase text-zinc-400 block">
-                  Process Spawn Allowed
-                </span>
-                <div className="p-4 rounded bg-zinc-950 border border-zinc-800 flex items-center gap-3">
+              {/* Process Spawn Permission */}
+              <div className="bg-slate-50 rounded-xl p-5 border border-slate-200/80 space-y-3 flex flex-col justify-between">
+                <div className="flex items-center gap-2">
+                  <FiCpu className="w-4 h-4 text-purple-600" />
+                  <span className="text-sm font-bold text-slate-900">
+                    Process Spawn Allowed
+                  </span>
+                </div>
+
+                <div className="bg-white rounded-lg p-4 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <span
+                      className={`text-base font-bold font-mono ${
+                        manifest.allowProcessSpawn
+                          ? "text-amber-600"
+                          : "text-emerald-600"
+                      }`}
+                    >
+                      {manifest.allowProcessSpawn
+                        ? "Yes (Subprocess execution permitted)"
+                        : "No (Subprocess execution blocked)"}
+                    </span>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Controls execve, clone, and fork seccomp filters.
+                    </p>
+                  </div>
+
                   <span
-                    className={`w-2.5 h-2.5 rounded-full ${
+                    className={`w-3.5 h-3.5 rounded-full ${
                       manifest.allowProcessSpawn
-                        ? "bg-amber-400"
+                        ? "bg-amber-500"
                         : "bg-emerald-500"
                     }`}
                   ></span>
-                  <span
-                    className={`text-sm font-mono font-bold ${
-                      manifest.allowProcessSpawn
-                        ? "text-amber-400"
-                        : "text-emerald-400"
-                    }`}
-                  >
-                    {manifest.allowProcessSpawn
-                      ? "Yes (Subprocess execution permitted)"
-                      : "No (Subprocess execution blocked)"}
-                  </span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs font-mono text-zinc-500">
+            <div className="p-8 text-center text-sm font-mono text-slate-400">
               No active manifest loaded.
             </div>
           )}
         </section>
 
-        {/* Runtime Event Simulator */}
-        <section className="p-6 rounded-lg bg-zinc-900/50 border border-zinc-800/80 space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-white">
-              Runtime Event Simulator
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Test eBPF enforcement by dispatching synthetic runtime events
-              against the active manifest.
-            </p>
+        {/* Step 3: Runtime Event Simulator */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
+          <div className="flex items-center gap-3">
+            <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+              3
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Test eBPF Runtime Enforcement
+              </h2>
+              <p className="text-sm text-slate-500">
+                Dispatch synthetic runtime events against the active manifest to
+                test kernel allow/deny decisions.
+              </p>
+            </div>
           </div>
 
           <form onSubmit={handleSimulateEvent} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <span className="text-xs font-mono text-zinc-400 block mb-1">
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2">
                   Event Type
                 </span>
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-4 gap-1.5">
                   {(
                     [
                       "file",
@@ -560,10 +703,10 @@ export default function Dashboard() {
                         if (type === "syscall") setSimTarget("ptrace");
                         if (type === "process") setSimTarget("/bin/bash");
                       }}
-                      className={`text-xs py-1.5 font-mono uppercase rounded border text-center transition-colors ${
+                      className={`text-xs py-2 font-mono uppercase rounded-lg border text-center font-semibold transition-all ${
                         simType === type
-                          ? "bg-zinc-800 text-white border-zinc-600 font-semibold"
-                          : "bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700"
+                          ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                          : "bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300"
                       }`}
                     >
                       {type}
@@ -572,102 +715,181 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="sm:col-span-3">
+              <div className="md:col-span-3">
                 <label
                   htmlFor="simTargetInput"
-                  className="text-xs font-mono text-zinc-400 block mb-1"
+                  className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2"
                 >
-                  Target Resource / Operation
+                  Target Resource Path or Identifier
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <input
                     id="simTargetInput"
                     type="text"
                     value={simTarget}
                     onChange={(e) => setSimTarget(e.target.value)}
-                    placeholder="e.g. /etc/shadow or 10.0.0.1:443"
-                    className="flex-1 rounded-md bg-zinc-950 border border-zinc-800 px-3 py-1.5 text-xs font-mono text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
+                    placeholder="e.g. /etc/shadow or 10.0.0.1:443 or ptrace"
+                    className="flex-1 rounded-xl bg-slate-50 border border-slate-300 px-4 py-2 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                   />
                   <button
                     type="submit"
                     disabled={isSimulating || !simTarget.trim()}
-                    className="px-4 py-1.5 rounded text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 transition-colors font-mono"
+                    className="px-6 py-2 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors shrink-0 shadow-sm flex items-center justify-center gap-2"
                   >
-                    {isSimulating ? "Evaluating..." : "Evaluate Event"}
+                    {isSimulating ? (
+                      <>
+                        <FiRefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Evaluating...</span>
+                      </>
+                    ) : (
+                      <>
+                        <FiPlay className="w-4 h-4" />
+                        <span>Evaluate Event</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
             </div>
           </form>
 
+          {/* Quick presets helper */}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-1">
+            <span className="font-medium text-slate-600">
+              Quick Test Presets:
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSimType("file");
+                setSimTarget("/etc/shadow");
+              }}
+              className="text-rose-600 hover:text-rose-800 font-mono bg-rose-50 px-2 py-0.5 rounded border border-rose-200"
+            >
+              [Deny] /etc/shadow
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSimType("network");
+                setSimTarget("169.254.169.254:80");
+              }}
+              className="text-rose-600 hover:text-rose-800 font-mono bg-rose-50 px-2 py-0.5 rounded border border-rose-200"
+            >
+              [Deny] IMDS 169.254.169.254
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSimType("syscall");
+                setSimTarget("ptrace");
+              }}
+              className="text-rose-600 hover:text-rose-800 font-mono bg-rose-50 px-2 py-0.5 rounded border border-rose-200"
+            >
+              [Deny] ptrace
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSimType("file");
+                setSimTarget("/app/data/app.log");
+              }}
+              className="text-emerald-700 hover:text-emerald-900 font-mono bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"
+            >
+              [Allow] /app/data
+            </button>
+          </div>
+
+          {/* Simulation Feedback Result */}
           {simFeedback && (
             <div
-              className={`p-3 rounded border text-xs font-mono ${
+              className={`p-4 rounded-xl border text-sm font-mono mt-4 flex flex-col gap-1.5 ${
                 simFeedback.allowed
-                  ? "bg-emerald-950/20 border-emerald-900/60 text-emerald-300"
-                  : "bg-rose-950/20 border-rose-900/60 text-rose-300"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                  : "bg-rose-50 border-rose-200 text-rose-900"
               }`}
             >
-              <div className="flex items-center justify-between font-bold mb-1">
-                <span>
-                  Result: {simFeedback.code} (
-                  {simFeedback.allowed ? "PERMITTED" : "DENIED"})
+              <div className="flex items-center justify-between font-bold">
+                <div className="flex items-center gap-2">
+                  {simFeedback.allowed ? (
+                    <FiCheckCircle className="w-5 h-5 text-emerald-600" />
+                  ) : (
+                    <FiAlertTriangle className="w-5 h-5 text-rose-600" />
+                  )}
+                  <span>
+                    Result: {simFeedback.code} (
+                    {simFeedback.allowed ? "PERMITTED" : "DENIED"})
+                  </span>
+                </div>
+                <span className="text-xs uppercase bg-white/80 px-2 py-0.5 rounded border border-slate-200 text-slate-700">
+                  [{simType}]
                 </span>
-                <span className="uppercase text-zinc-400">[{simType}]</span>
               </div>
-              <p className="font-sans text-xs text-zinc-300">
+              <p className="font-sans text-sm text-slate-800 mt-1">
                 {simFeedback.reason}
               </p>
+              {simFeedback.matchedRule && (
+                <span className="text-xs text-slate-500 font-mono mt-0.5">
+                  Rule: {simFeedback.matchedRule}
+                </span>
+              )}
             </div>
           )}
         </section>
 
-        {/* Violation Timeline & Promotion Loop */}
-        <section className="p-6 rounded-lg bg-zinc-900/50 border border-zinc-800/80 space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800/60 pb-4">
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold text-white">
-                Violation Timeline
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Audited blocked events with inline promotion to remediate kernel
-                capability policies.
-              </p>
+        {/* Step 4: Violation Timeline & Promotion Loop */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-5">
+            <div className="flex items-center gap-3">
+              <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+                4
+              </span>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Audit Violation Timeline & Promote Policy
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Review security violations recorded with EPERM semantics and
+                  promote them to upgrade capability manifests.
+                </p>
+              </div>
             </div>
-            <span className="text-xs font-mono text-zinc-400">
+
+            <span className="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 self-start sm:self-center">
               {violations.length} recorded
             </span>
           </div>
 
           {violations.length === 0 ? (
-            <div className="p-8 border border-dashed border-zinc-800/80 rounded-lg text-center text-xs font-mono text-zinc-400">
-              No violations recorded yet. Run an event simulation above to test
-              kernel enforcement.
+            <div className="p-10 border border-dashed border-slate-200 rounded-xl text-center text-sm font-medium text-slate-400">
+              No violations recorded yet. Run an event simulation in Step 3 to
+              test enforcement.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {violations.map((v) => (
                 <div
                   key={v._id}
-                  className="p-4 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2.5"
+                  className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-rose-950 border border-rose-800 text-rose-300 font-bold">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xs font-mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
                         EPERM BLOCKED
                       </span>
-                      <span className="text-xs font-mono text-zinc-400 uppercase">
+                      <span className="text-xs font-mono font-semibold text-slate-500 uppercase">
                         [{v.event.type}]
                       </span>
-                      <code className="text-xs font-mono text-white font-semibold">
+                      <code className="text-sm font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
                         {v.event.target}
                       </code>
                     </div>
 
                     <div>
                       {v.promoted ? (
-                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300">
-                          PROMOTED
+                        <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5">
+                          <FiCheckCircle className="w-3.5 h-3.5" />
+                          PROMOTED (Remediated)
                         </span>
                       ) : (
                         <button
@@ -680,53 +902,72 @@ export default function Dashboard() {
                               `Allow ${v.event.type} access to ${v.event.target} for legitimate application operation`,
                             );
                           }}
-                          className="text-xs font-sans px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors"
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm flex items-center gap-1.5"
                         >
-                          {promotingId === v._id
-                            ? "Cancel"
-                            : "Promote Violation"}
+                          <FiArrowRight className="w-3.5 h-3.5" />
+                          <span>
+                            {promotingId === v._id
+                              ? "Cancel Promotion"
+                              : "Promote Violation"}
+                          </span>
                         </button>
                       )}
                     </div>
                   </div>
 
-                  <p className="text-xs text-zinc-400 font-sans">
-                    <span className="text-zinc-400 font-mono">Reason: </span>
+                  <p className="text-sm text-slate-700 font-sans">
+                    <span className="text-xs font-mono font-bold text-slate-500 uppercase mr-1">
+                      Denial Reason:
+                    </span>
                     {v.reason}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between text-[11px] text-zinc-400 font-mono pt-2 border-t border-zinc-900">
+                  <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 font-mono pt-3 border-t border-slate-200">
                     <div>
-                      Prompt: <span className="text-zinc-300">{v.prompt}</span>
+                      Prompt:{" "}
+                      <span className="text-slate-800 font-medium italic">
+                        &quot;{v.prompt}&quot;
+                      </span>
                     </div>
                     <div>
                       Commit:{" "}
-                      <span className="text-zinc-300">{v.commitSha}</span> •{" "}
-                      {new Date(v.blockedAt).toLocaleTimeString()}
+                      <span className="text-slate-700 font-semibold">
+                        {v.commitSha}
+                      </span>{" "}
+                      • {new Date(v.blockedAt).toLocaleTimeString()}
                     </div>
                   </div>
 
                   {/* Inline Re-prompt Promotion Box */}
                   {promotingId === v._id && (
-                    <div className="mt-3 p-3 rounded bg-zinc-900 border border-zinc-700 space-y-2">
-                      <label
-                        htmlFor={`rePromptInput-${v._id}`}
-                        className="text-xs font-medium text-white block"
-                      >
-                        Re-prompt to Authorize Capability:
-                      </label>
+                    <div className="mt-4 p-4 rounded-xl bg-white border border-indigo-200 shadow-sm space-y-3">
+                      <div>
+                        <label
+                          htmlFor={`rePromptInput-${v._id}`}
+                          className="text-xs font-bold text-indigo-950 uppercase tracking-wider block mb-1"
+                        >
+                          Re-prompt Intent to Authorize Capability:
+                        </label>
+                        <p className="text-xs text-slate-500">
+                          Gemini Flash will ingest this intent alongside the
+                          active manifest to synthesize versioned delta manifest
+                          v{(manifest?.version ?? 1) + 1}.
+                        </p>
+                      </div>
+
                       <textarea
                         id={`rePromptInput-${v._id}`}
                         value={rePromptText}
                         onChange={(e) => setRePromptText(e.target.value)}
                         rows={2}
-                        className="w-full rounded bg-zinc-950 border border-zinc-800 p-2 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 font-sans"
+                        className="w-full rounded-lg bg-slate-50 border border-slate-300 p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white font-sans"
                       />
+
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setPromotingId(null)}
-                          className="px-3 py-1 text-xs text-zinc-400 hover:text-white"
+                          className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-800 font-medium"
                         >
                           Cancel
                         </button>
@@ -734,11 +975,19 @@ export default function Dashboard() {
                           type="button"
                           disabled={isPromoting || !rePromptText.trim()}
                           onClick={() => handlePromoteViolation(v._id)}
-                          className="px-3 py-1 text-xs rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium disabled:opacity-50 font-mono"
+                          className="px-4 py-1.5 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
                         >
-                          {isPromoting
-                            ? "Compiling Delta..."
-                            : "Compile Delta Manifest & Promote"}
+                          {isPromoting ? (
+                            <>
+                              <FiRefreshCw className="w-3.5 h-3.5 animate-spin" />
+                              <span>Compiling Delta...</span>
+                            </>
+                          ) : (
+                            <>
+                              <FiCheckCircle className="w-3.5 h-3.5" />
+                              <span>Compile Delta Manifest & Promote</span>
+                            </>
+                          )}
                         </button>
                       </div>
                     </div>
@@ -748,10 +997,10 @@ export default function Dashboard() {
             </div>
           )}
         </section>
-      </div>
+      </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-900 py-6 text-center text-xs font-mono text-zinc-600">
+      <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
         Kernvex • Intent-to-Kernel Capability Manifest & eBPF Policy Engine Loop
       </footer>
     </div>
