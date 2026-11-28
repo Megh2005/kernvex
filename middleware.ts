@@ -25,7 +25,7 @@ export function middleware(request: NextRequest) {
       request.cookies.get("__Secure-next-auth.session-token")?.value;
 
     if (pathname === "/signin" && sessionToken) {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
     return NextResponse.next();
