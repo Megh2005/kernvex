@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Providers } from "./providers";
 import "./globals.css";
 
 const fontSans = Plus_Jakarta_Sans({
@@ -31,7 +32,7 @@ export default function RootLayout({
       className={`${fontSans.variable} ${fontMono.variable} bg-slate-50 text-slate-900 antialiased`}
     >
       <body className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
