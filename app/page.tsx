@@ -1,6 +1,10 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
+import { signOut, useSession } from "next-auth/react";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { FaGithub } from "react-icons/fa6";
 import {
   FiActivity,
   FiAlertTriangle,
@@ -10,6 +14,7 @@ import {
   FiFolder,
   FiGlobe,
   FiLayers,
+  FiLogOut,
   FiPlay,
   FiRefreshCw,
   FiShield,
@@ -23,6 +28,7 @@ import type {
 } from "@/lib/types";
 
 export default function Dashboard() {
+  const { data: session, status: authStatus } = useSession();
   const [manifest, setManifest] = useState<StoredManifestDocument | null>(null);
   const [violations, setViolations] = useState<ViolationRecord[]>([]);
   const [counters, setCounters] = useState<DashboardCounters>({
@@ -275,8 +281,8 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-5 text-sm font-medium text-slate-600">
-            <span className="flex items-center gap-2 text-xs font-mono bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">
+          <div className="flex items-center gap-4 text-sm font-medium text-slate-600">
+            <span className="hidden md:flex items-center gap-2 text-xs font-mono bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               MongoDB Atlas Active
             </span>
@@ -289,6 +295,54 @@ export default function Dashboard() {
               <FiActivity className="w-3.5 h-3.5" />
               Prometheus Metrics
             </a>
+
+            {/* User Session Profile Controls */}
+            {authStatus === "authenticated" && session?.user ? (
+              <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-indigo-600 transition-colors"
+                >
+                  {session.user.image ? (
+                    <Image
+                      src={session.user.image}
+                      alt={session.user.name || "Avatar"}
+                      width={28}
+                      height={28}
+                      unoptimized
+                      className="w-7 h-7 rounded-full border border-slate-300 object-cover"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold">
+                      {session.user.name
+                        ? session.user.name[0].toUpperCase()
+                        : "U"}
+                    </div>
+                  )}
+                  <span className="hidden sm:inline font-mono text-xs">
+                    {session.user.name || session.user.email}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                  title="Sign Out"
+                >
+                  <FiLogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+                <Link
+                  href="/signin"
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors shadow-sm flex items-center gap-1.5"
+                >
+                  <FaGithub className="w-3.5 h-3.5" />
+                  <span>Sign in with GitHub</span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </header>
