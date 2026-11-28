@@ -17,6 +17,8 @@ export interface StoredManifestDocument extends CapabilityManifest {
   commitSha: string;
   version: number;
   createdAt: string;
+  userId?: string;
+  userEmail?: string;
 }
 
 export type RuntimeEventType = "syscall" | "file" | "network" | "process";
@@ -38,6 +40,8 @@ export interface ViolationRecord {
   blockedAt: string;
   promoted: boolean;
   promotedManifestId?: string;
+  userId?: string;
+  userEmail?: string;
 }
 
 export interface EnforcementDecision {
@@ -62,4 +66,14 @@ export interface DashboardCounters {
   eventsEvaluated: number;
   violationsBlocked: number;
   violationsPromoted: number;
+}
+
+export interface UserProfile {
+  _id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+  role: "developer" | "admin" | "security_engineer";
+  createdAt: string;
+  emailVerified?: Date | null;
 }
